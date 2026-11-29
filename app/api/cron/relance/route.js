@@ -5,7 +5,7 @@ import { memberEmail } from "../../../../lib/whop-email";
 import { adminComptes } from "../../../../lib/comptes";
 import { mailReady, sendMail } from "../../../../lib/mail";
 import { paymentFailedEmail, paymentMailsOn, paymentsToRemind } from "../../../../lib/lifecycle-mail";
-import { BF, BF_END_MS, bfCodeLive } from "../../../../lib/black-friday";
+import { BF, BF_CODE_UNTIL_MS, bfCodeLive } from "../../../../lib/black-friday";
 import { disablePromo, whopPromoReady } from "../../../../lib/whop-promo";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,7 @@ async function access(req) {
 // Aucune nouvelle tâche Vercel : cette tâche quotidienne existait déjà. Ne lève jamais.
 let bfOff = false;
 async function bfCleanup() {
-  if (bfOff || bfCodeLive() || Date.now() > BF_END_MS + 14 * 864e5 || !whopPromoReady()) return null;
+  if (bfOff || bfCodeLive() || Date.now() > BF_CODE_UNTIL_MS + 14 * 864e5 || !whopPromoReady()) return null;
   try {
     const r = await disablePromo(BF.CODE);
     bfOff = true;

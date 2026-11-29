@@ -7,7 +7,7 @@ import { useL } from "./LangProvider";
 import { price, money, amountOf, curOf, convert, shown, fxNote, PRO_TRIAL_DAYS, PRO_TRIAL_PRICE, trialFree, trialLabel, trialCta, cardNote } from "../lib/pricing";
 import { pctOf } from "../lib/i18n";
 import { CODE_RE, cleanCode, discounted, withPromo } from "../lib/promo";
-import { BF, bfLive } from "../lib/black-friday";
+import { BF, bfCodeLive, bfLive } from "../lib/black-friday";
 import SwitchWatch from "./SwitchWatch";
 import ContestNote from "./ContestNote";
 import { ProExitIntent } from "./ExitOffer";
@@ -162,7 +162,9 @@ export default function ProPlans({ checkout, loginReady, notice, ai = false, cur
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search);
-      const c = q.get("code") || q.get("promo");
+      const raw = q.get("code") || q.get("promo");
+      // Lien d'un ancien post Black Friday (?code=BLACKFRIDAY) après l'arrêt de l'offre : page normale, sans code ni message.
+      const c = raw && !(cleanCode(raw) === BF.CODE && !bfCodeLive()) ? raw : null;
       if (c) { setPromoOpen(true); setPromoInput(cleanCode(c)); applyPromo(c); }
       // Black Friday : sans autre code dans l'adresse, BLACKFRIDAY est appliqué tout seul (vérifié par /api/promo ; sans
       // confirmation de Whop, rien ne s'affiche et la page reste telle quelle).
