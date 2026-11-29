@@ -102,7 +102,7 @@ export default async function RootLayout({ children }) {
   const preview = sess?.admin && sess?.preview ? sess.preview : null; // admin qui regarde le site comme un client
   // Bandeau du jeu de Noël : pages françaises, inscriptions ouvertes, pas sur la page du jeu, pas si le visiteur l'a fermé.
   const contestBar = (L.fr || L.en || L.es) && concoursOuvert() && !jar.get("bl_cbar") && !stripLang(path || "/").startsWith(CONCOURS.path);
-  // Bandeau Black Friday (au-dessus de celui du jeu, qui reste) : jusqu'à BF.END, seulement si Whop confirme le code (mêmes
+  // Bandeau Black Friday (au-dessus de celui du jeu, qui reste) : jusqu'à BF.SHOWN_UNTIL (retiré le 29/11 à la demande de Tim), seulement si Whop confirme le code (mêmes
   // vérifications que /api/promo, gardées en mémoire 5 minutes) ; la vérification n'attend jamais plus de 1,5 s (sans réponse : pas de bandeau).
   let bfBar = false;
   if (bfLive() && !jar.get("bl_bfbar") && !stripLang(path || "/").startsWith("/paiement")) {

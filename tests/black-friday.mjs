@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BF, BF_END_MS, BF_PRICES, bfAnnounce, bfBar, bfEur, bfLine, bfLive, bfNewsletter, bfPath, bfPush } from "../lib/black-friday.js";
+import { BF, BF_END_MS, BF_PRICES, BF_SHOWN_UNTIL_MS, bfAnnounce, bfBar, bfCodeLive, bfEur, bfLine, bfLive, bfNewsletter, bfPath, bfPush } from "../lib/black-friday.js";
 import { discounted } from "../lib/promo.js";
 import { convert } from "../lib/pricing.js";
 import { checkPromo, createPromo, disablePromo, ensureBlackFriday } from "../lib/whop-promo.js";
@@ -21,7 +21,8 @@ export async function blackFridayTests({ ok, ko, eq }) {
 
   // --- Fin de l'offre : lundi 30/11/2026 à 23:59:59, heure de Paris
   eq("Fin : 23:59:59 à Paris (UTC+1) = 22:59:59 UTC", BF_END_MS, Date.parse("2026-11-30T23:59:59+01:00"));
-  eq("bfLive : ouvert jusqu'à la dernière seconde, fermé ensuite", [bfLive(DURING), bfLive(BF_END_MS), bfLive(BF_END_MS + 1), bfLive(AFTER)], [true, true, false, false]);
+  eq("Retrait du site (Tim, 29/11 13 h 16) : plus affichée après BF.SHOWN_UNTIL", [BF_SHOWN_UNTIL_MS, bfLive(DURING), bfLive(BF_SHOWN_UNTIL_MS), bfLive(BF_SHOWN_UNTIL_MS + 1), bfLive(BF_END_MS), bfLive(AFTER)], [Date.parse("2026-11-29T13:16:00+01:00"), true, true, false, false, false]);
+  eq("bfCodeLive : code accepté jusqu'à la dernière seconde du lundi, refusé ensuite", [bfCodeLive(DURING), bfCodeLive(BF_SHOWN_UNTIL_MS + 1), bfCodeLive(BF_END_MS), bfCodeLive(BF_END_MS + 1), bfCodeLive(AFTER)], [true, true, true, false, false]);
   eq("Code, remise et paiements remisés", [BF.CODE, BF.PCT, BF.MONTHS], ["BLACKFRIDAY", 30, 2]);
 
   // --- Calcul des prix (mêmes arrondis que l'affichage de /pro : discounted de lib/promo.js)
@@ -108,6 +109,8 @@ export async function blackFridayTests({ ok, ko, eq }) {
   let asked = 0;
   const after = await liveBf({ find: async () => { asked++; return conform(); }, now: AFTER, fresh: true });
   eq("liveBf : après la fin, refusé sans appeler Whop", [after.ok, after.why, asked], [false, "off", 0]);
+  const hidden = await liveBf({ find: found, now: BF_SHOWN_UNTIL_MS + 60e3, fresh: true });
+  eq("liveBf : retiré du site mais code encore accepté jusqu'à BF.END (posts déjà publiés)", [hidden.ok, hidden.pct], [true, 30]);
   resetBfMemo();
 
   // --- Offre de dernière chance : propose BLACKFRIDAY pendant l'offre, rien sinon
@@ -115,6 +118,7 @@ export async function blackFridayTests({ ok, ko, eq }) {
   const exit = await liveOffer({ env: {}, find: found, now: DURING, fresh: true, blackFriday: true });
   eq("Offre de dernière chance : BLACKFRIDAY pendant l'offre", [exit.ok, exit.code, exit.pct, exit.mois], [true, "BLACKFRIDAY", 30, 2]);
   eq("Offre de dernière chance : éteinte après la fin (sans réglage)", (await liveOffer({ env: {}, find: found, now: AFTER, fresh: true, blackFriday: true })).why, "off");
+  eq("Offre de dernière chance : plus de Black Friday dès le retrait du site", (await liveOffer({ env: {}, find: found, now: BF_SHOWN_UNTIL_MS + 60e3, fresh: true, blackFriday: true })).why, "off");
   eq("Offre de dernière chance : sans l'option, l'offre Black Friday n'est pas considérée (code saisi sur /pro)", (await liveOffer({ env: {}, find: found, now: DURING, fresh: true })).why, "off");
   eq("bfConfig : durée de 2 paiements et expiration", [bfConfig(DURING).months, bfConfig(DURING).expires, bfConfig(AFTER)], [2, BF.END, null]);
   resetOfferMemo();
@@ -175,6 +179,6 @@ export async function blackFridayTests({ ok, ko, eq }) {
   eq("Posts du soir : jeu de Noël gardé sur Facebook et LinkedIn pendant l'offre", o9.long.includes("Jeu de Noël"), true);
   const oAfter = run(4, "2026-12-01T12:00:00Z");
   eq("Posts du soir : après la fin, plus de Black Friday, le jeu de Noël revient sur X", [oAfter.x.includes("BLACKFRIDAY"), oAfter.long.includes("BLACKFRIDAY"), oAfter.x.includes("Jeu de Noël")], [false, false, true]);
-  const oEnd = run(4, "2026-11-30T22:59:59Z"), oEnd1 = run(4, "2026-11-30T23:00:00Z");
-  eq("Posts du soir : même fin d'offre que le site (dernière seconde incluse)", [oEnd.x.includes("BLACKFRIDAY"), oEnd1.x.includes("BLACKFRIDAY")], [true, false]);
+  const oEnd = run(4, new Date(BF_SHOWN_UNTIL_MS).toISOString()), oEnd1 = run(4, new Date(BF_SHOWN_UNTIL_MS + 1000).toISOString());
+  eq("Posts du soir : même fin d'affichage que le site (BF.SHOWN_UNTIL incluse)", [oEnd.x.includes("BLACKFRIDAY"), oEnd1.x.includes("BLACKFRIDAY")], [true, false]);
 }

@@ -5,7 +5,7 @@ import { memberEmail } from "../../../../lib/whop-email";
 import { adminComptes } from "../../../../lib/comptes";
 import { mailReady, sendMail } from "../../../../lib/mail";
 import { paymentFailedEmail, paymentMailsOn, paymentsToRemind } from "../../../../lib/lifecycle-mail";
-import { BF, BF_END_MS, bfLive } from "../../../../lib/black-friday";
+import { BF, BF_END_MS, bfCodeLive } from "../../../../lib/black-friday";
 import { disablePromo, whopPromoReady } from "../../../../lib/whop-promo";
 
 export const dynamic = "force-dynamic";
@@ -25,12 +25,12 @@ async function access(req) {
 }
 
 // Fin du Black Friday : après BF.END, le code BLACKFRIDAY est désactivé chez Whop (utile si Whop n'a pas appliqué la date d'expiration ;
-// sans effet sinon). Le site, lui, refuse déjà le code dès BF.END (lib/black-friday.js, /api/promo). Une demande à Whop par jour pendant
+// sans effet sinon). Le site, lui, refuse déjà le code dès BF.END (lib/black-friday.js, /api/promo) et ne l'affiche plus depuis BF.SHOWN_UNTIL. Une demande à Whop par jour pendant
 // 14 jours au plus, puis plus rien ; arrêtée dès que le code est désactivé (état « disabled », « already » ou « absent »).
 // Aucune nouvelle tâche Vercel : cette tâche quotidienne existait déjà. Ne lève jamais.
 let bfOff = false;
 async function bfCleanup() {
-  if (bfOff || bfLive() || Date.now() > BF_END_MS + 14 * 864e5 || !whopPromoReady()) return null;
+  if (bfOff || bfCodeLive() || Date.now() > BF_END_MS + 14 * 864e5 || !whopPromoReady()) return null;
   try {
     const r = await disablePromo(BF.CODE);
     bfOff = true;

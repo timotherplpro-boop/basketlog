@@ -20,10 +20,10 @@ const PROMO_EN = "🎁 Full analysis: 1 free day, then €9.99/mo (+ tax) 👉 b
 // TEXTS_NOW (date ISO) : pour les tests, simule un autre jour.
 const NOW = process.env.TEXTS_NOW ? Date.parse(process.env.TEXTS_NOW) : Date.now();
 const CONTEST_ON = NOW <= Date.parse("2026-12-19T23:59:59+01:00");
-// Black Friday (Tim, 27/11 19 h 23) : jusqu'au lundi 30/11/2026 23:59:59 (Paris), même date et même code que lib/black-friday.js
-// (script autonome : recopiés ici, un test les compare). La ligne Black Friday s'ajoute à celle du jeu quand la longueur le permet,
-// et passe en priorité sinon.
-const BF_ON = NOW <= Date.parse("2026-11-30T22:59:59Z");
+// Black Friday (Tim, 27/11 19 h 23) : ligne des posts jusqu'au dimanche 29/11/2026 13 h 16 (Paris), quand Tim a demandé de
+// l'enlever du site ; même date (BF.SHOWN_UNTIL) et même code que lib/black-friday.js (script autonome : recopiés ici, un test
+// les compare). La ligne Black Friday s'ajoute à celle du jeu quand la longueur le permet, et passe en priorité sinon.
+const BF_ON = NOW <= Date.parse("2026-11-29T12:16:00Z");
 const BF = "🖤 Black Friday : -30 % sur Pro et Lifetime avec le code BLACKFRIDAY 👉 basketlog-app.com/pro?code=BLACKFRIDAY";
 const BF_LONG = "🖤 Black Friday : -30 % sur Pro et Lifetime avec le code BLACKFRIDAY 👉 https://basketlog-app.com/pro?code=BLACKFRIDAY";
 const CONTEST = "🎄 Jeu de Noël : 1 PS5 + 1 maillot de Wemby à gagner (abonnés Pro) 👉 basketlog-app.com/concours";
