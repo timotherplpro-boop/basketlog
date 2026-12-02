@@ -1,18 +1,22 @@
 "use client";
 // Parcours « Devenir créateur » (page /createurs), porté de la maquette Claude Design du 02/12/2026 (d'après la vidéo de TrendSaaS.ai) :
-// Q1 équipe, Q2 objectif en euros, Q3 style de jeu, Q4 moyen de paiement, potentiel de gains, recherche avec chrono d'attente (les quatre réponses se valident une à une), matchs d'exemple.
+// Q1 équipe, Q2 objectif en euros, Q3 style de jeu, Q4 moyen de paiement, potentiel de gains, recherche avec chrono d'attente (les quatre réponses se valident une à une), matchs d'exemple,
+// puis la demande d'accès (écran 8 : argumentaire de gains, prénom, nom, e-mail, pays, téléphone) et sa confirmation (écran 9).
 // Plein écran par-dessus le site (comme les fenêtres d'accueil : piège à focus, défilement de la page bloqué), thème clair par défaut ;
-// ?theme=sombre et ?attente=<secondes> (2 à 60) servent à tester. Rien n'est enregistré ni envoyé : le choix part dans un e-mail
-// déjà rempli (mailto) que la personne envoie elle-même. Textes dans lib/createurs-copy.js, calculs dans lib/createurs-onboarding.js.
+// ?theme=sombre et ?attente=<secondes> (2 à 60) servent à tester. Rien n'est enregistré dans la base : la demande part par e-mail vers la boîte
+// de contact (route /api/createurs, voir CreatorLead.jsx et lib/createurs-lead.js). Textes dans lib/createurs-copy.js (parcours) et
+// lib/createurs-form-copy.js (écrans 8 et 9, en quatre langues), calculs dans lib/createurs-onboarding.js.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useL } from "./LangProvider";
 import { useFocusTrap } from "./useFocusTrap";
 import { copyFor } from "../lib/createurs-copy.js";
+import { formCopyFor } from "../lib/createurs-form-copy.js";
 import {
-  CONTACT, GOAL_CHIPS, GOAL_MAX, GOAL_MIN, GOAL_STEP, LOAD_HOLD_MS, WAIT_DEFAULT, buildMatches, clampGoal, clampWait, clockParts, filterTeams,
-  fmtNum, loadState, loadValues, mailtoHref, perDay, phaseOf, revenueFor, sampleHook, subscribersFor, tierOf,
+  GOAL_CHIPS, GOAL_MAX, GOAL_MIN, GOAL_STEP, LOAD_HOLD_MS, WAIT_DEFAULT, buildMatches, clampGoal, clampWait, clockParts, filterTeams,
+  fmtNum, loadState, loadValues, perDay, phaseOf, revenueFor, sampleHook, subscribersFor, tierOf,
 } from "../lib/createurs-onboarding.js";
+import { LeadDone, LeadForm, LeadGain, LeadSpinner, LeadWhy, useLeadForm } from "./CreatorLead";
 import s from "./CreatorOnboarding.module.css";
 
 const NB = " ";
@@ -91,7 +95,7 @@ function LoadRow({ state, label, doing, value, word, rowRef, children }) {
   );
 }
 
-export default function CreatorOnboarding({ nba, euro, payments, plan }) {
+export default function CreatorOnboarding({ nba, euro, payments, plan, geo = "" }) {
   const L = useL();
   const c = copyFor(L.lang);
   const [st, setSt] = useState(INITIAL);
@@ -160,6 +164,13 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
   const goal = clampGoal(st.goal);
   const subs = subscribersFor(goal, plan.perSub);
   const step = st.step;
+  // Écrans 8 et 9 (demande d'accès) : textes dans la langue de la page, état du formulaire gardé ici pour survivre à un retour à l'écran 7.
+  const f = formCopyFor(L.lang);
+  const answers = { team: team ? team.name : "", goal, style: style ? style.title : "", pay: pay ? pay.name : "" };
+  const lf = useLeadForm({ lang: L.lang, geo, f, answers, onDone: () => patch({ step: 9, enter: true }) });
+  useEffect(() => {
+    if (st.step === 8) lf.begin(); // le délai minimal avant l'envoi (anti-robots) démarre à l'arrivée sur l'écran
+  }, [st.step, lf.begin]);
   const can = step === 1 ? !!team : step === 3 ? !!style : step === 4 ? !!pay : step <= 5;
   const shown = useMemo(() => filterTeams(teams, st.league, st.q), [teams, st.league, st.q]);
   const res = useMemo(
@@ -173,7 +184,8 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
     else if (step < 5 && can) go(step + 1);
   };
   const back = () => {
-    if (step === 7) go(5);
+    if (step === 8) go(7);
+    else if (step === 7) go(5);
     else if (step > 1 && step <= 5) go(step - 1);
   };
   const regenerate = () => patch({ step: 6, enter: true, progress: 0, left: wait, gen: st.gen + 1 });
@@ -184,7 +196,6 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
   const tier = c.tiers[tierOf(goal)];
   const money2 = (n) => c.eur(fmtNum(n, c.locale, 2));
   const moneyAuto = (n) => c.eur(fmtNum(n, c.locale, n % 1 ? 2 : 0));
-  const mail = mailtoHref(c.mail.subject, c.mail.lines({ team: team?.name || "", goal, style: style?.title || "", pay: pay?.name || "" }));
   const ring = 2 * Math.PI * 29;
   // Écran de recherche : ligne en cours, phase du texte de progression, valeurs affichées (les quatre réponses de la personne).
   const phase = phaseOf(pct);
@@ -212,7 +223,7 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
         <header className={s.head}>
           <div className={s.headRow}>
             <div className={s.headSide}>
-              {step >= 2 && step !== 6 ? (
+              {step >= 2 && step !== 6 && step !== 9 ? (
                 <button type="button" className={s.back} aria-label={c.back} onClick={back}>
                   <Ico size={20} w={2.2}><path d="M15 5l-7 7 7 7" /></Ico>
                 </button>
@@ -515,6 +526,34 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
               </div>
             </section>
           )}
+
+          {step === 8 && team && style && pay && (
+            <section className={s.step}>
+              <div className={s.intro}>
+                <span className={s.eyebrow}>{f.eyebrow}</span>
+                <h1 className={s.h1} ref={h1} tabIndex={-1}>{f.title}</h1>
+                <p className={s.sub}>{f.sub}</p>
+              </div>
+              <div className={s.dossier}>
+                <span className={s.dlabel}>{f.dossier}</span>
+                <div className={s.recap}>
+                  <span className={cx(s.rc, s.rcB)}><Badge t={team} small /><span>{team.name}</span></span>
+                  <span className={s.rc}>{f.gain.perMonth(f.eur(fmtNum(goal, f.locale)))}</span>
+                  <span className={s.rc}>{style.title}</span>
+                  <span className={s.rc}>{pay.name}</span>
+                </div>
+              </div>
+              <LeadGain f={f} plan={plan} goal={goal} subs={subs} />
+              <LeadWhy f={f} style={style.title} pay={pay.name} />
+              <LeadForm lf={lf} f={f} lang={L.lang} privacyHref={L.href("/confidentialite")} />
+            </section>
+          )}
+
+          {step === 9 && team && style && pay && (
+            <section className={s.step}>
+              <LeadDone f={f} sent={lf.sent} answers={answers} h1={h1} />
+            </section>
+          )}
         </main>
 
         <div className={s.foot}>
@@ -526,8 +565,23 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
           {step === 6 && <button type="button" className={cx(s.btn2, s.block)} onClick={() => go(5)}>{c.load.cancel}</button>}
           {step === 7 && (
             <div className={s.footCol}>
-              <a className={s.btn} href={mail}><span>{c.res.join}</span><Arrow /></a>
-              <p className={s.footNote}>{c.res.mailNote(CONTACT)}</p>
+              <button type="button" className={s.btn} onClick={() => go(8)}><span>{c.res.join}</span><Arrow /></button>
+              <p className={s.footNote}>{f.joinNote}</p>
+            </div>
+          )}
+          {step === 8 && (
+            <div className={s.footCol}>
+              <button type="submit" form="cr-lead" className={cx(s.btn, lf.status === "sending" && s.btnBusy)} aria-disabled={lf.status === "sending" ? "true" : undefined}>
+                <span>{lf.status === "sending" ? f.form.sending : f.form.submit}</span>
+                {lf.status === "sending" ? <LeadSpinner /> : <Arrow />}
+              </button>
+              <p className={s.footNote}>{f.form.trust}</p>
+            </div>
+          )}
+          {step === 9 && (
+            <div className={s.footCol}>
+              <Link className={s.btn} href={L.href("/app/matchs")} prefetch={false}><span>{f.done.matches}</span><Arrow /></Link>
+              <Link className={cx(s.btn2, s.block)} href={L.href("/")} prefetch={false}>{f.done.home}</Link>
             </div>
           )}
         </div>

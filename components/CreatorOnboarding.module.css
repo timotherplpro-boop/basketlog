@@ -180,7 +180,7 @@
 .fact { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.4; }
 .fico { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; background: var(--sel); color: var(--accent-text); }
 .recap { display: flex; flex-wrap: wrap; gap: 8px; }
-.rc { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); font-size: 13px; font-weight: 600; }
+.rc { display: flex; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line2); font-size: 13px; font-weight: 600; }
 .fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 
 /* Boutons. */
@@ -290,3 +290,78 @@
 @media (prefers-reduced-motion: reduce) {
   .stage * { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Étape finale : demande d'accès (écrans 8 et 9) : argumentaire de gains, formulaire, confirmation ---------- */
+.stage { --err: #b42318; --errbg: #fef3f2; color-scheme: light; }
+.stage[data-theme="sombre"] { --err: #ff9a8f; --errbg: rgba(255, 90, 70, .12); color-scheme: dark; }
+.frame select:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.btn2 { text-decoration: none; }
+
+/* « Ton dossier » : les quatre réponses de la personne, en puces. */
+.dossier { display: flex; flex-direction: column; gap: 8px; }
+.dlabel { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rcB { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 12px 4px 4px; }
+.rcB > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Carte de gains : 4,00 € par abonné Pro et par mois, trois exemples de calcul et la ligne de l'objectif choisi. */
+.gain { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 26px; background: var(--hero); color: #fff; box-shadow: var(--shadow); }
+.gain::before { content: ""; position: absolute; right: -70px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 122, 26, .32), transparent 70%); pointer-events: none; }
+.gain > * { position: relative; }
+.gHead { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .78); }
+.gTop { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.gBig { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.gPer { font-size: 15px; font-weight: 700; color: #ffb070; }
+.ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lad { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 12px; }
+.ladN { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.ladTag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(255, 122, 26, .24); color: #ffb070; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.ladV { font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ladBar { grid-column: 1 / -1; display: block; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.ladFill { display: block; height: 100%; border-radius: 6px; background: rgba(255, 255, 255, .6); }
+.lad[data-goal="1"] .ladV { color: #ffb070; }
+.lad[data-goal="1"] .ladFill { background: #ff7a1a; }
+.gLife { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 122, 26, .16); color: #ffd2ad; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.gLife svg { flex: none; }
+.gNote { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, .75); }
+
+/* Formulaire : étiquettes visibles, champs de 16 px (pas de zoom automatique sur iPhone), erreurs sous chaque champ. */
+.form { display: flex; flex-direction: column; gap: 16px; padding: 18px; }
+.formHead { margin: 0; font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -.025em; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 400px) {
+  .row2 { grid-template-columns: minmax(0, 1fr); }
+}
+.fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lbl { font-size: 13px; font-weight: 700; }
+.inp { display: block; width: 100%; min-width: 0; min-height: 50px; padding: 0 14px; background: var(--card); border: 1.5px solid var(--line2); border-radius: 14px; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.2; }
+.inp::placeholder { color: var(--muted); opacity: .8; }
+.inp:focus { border-color: var(--accent); }
+.inp[aria-invalid="true"] { border-color: var(--err); }
+.selWrap { position: relative; }
+.selWrap::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+.sel { -webkit-appearance: none; appearance: none; padding-right: 42px; text-overflow: ellipsis; cursor: pointer; }
+.telRow { display: flex; align-items: stretch; gap: 8px; }
+.telPre { flex: none; display: flex; align-items: center; justify-content: center; min-width: 62px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg2); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.telInp { flex: 1 1 auto; }
+.help { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.err { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--err); }
+.err svg { flex: none; margin-top: 1px; }
+.linkBtn { display: inline; padding: 0; background: none; border: 0; color: var(--accent-text); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.consentBox { display: flex; flex-direction: column; gap: 8px; }
+.consent { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 13.5px; line-height: 1.45; cursor: pointer; }
+.consentBad { border-color: var(--err); }
+.cb { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.privacy { align-self: flex-start; margin-left: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.hp { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.fail { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border: 1.5px solid var(--err); border-radius: 14px; background: var(--errbg); font-size: 14px; line-height: 1.45; outline: none; }
+.fail p { margin: 0; }
+.spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(16, 24, 40, .25); border-top-color: var(--accent-ink); animation: spin .8s linear infinite; }
+.btnBusy { cursor: progress; }
+
+/* Confirmation. */
+.doneMark { align-self: flex-start; display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 14px 30px -12px rgba(255, 122, 26, .7); }
+.sum { padding: 16px 18px 6px; display: flex; flex-direction: column; }
+.sum .howTitle { padding-bottom: 10px; }
+.sumRow { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.sumK { flex: none; color: var(--muted); }
+.sumV { min-width: 0; text-align: right; font-weight: 700; overflow-wrap: anywhere; }

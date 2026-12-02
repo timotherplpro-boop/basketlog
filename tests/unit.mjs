@@ -22,6 +22,7 @@ import { accueilTests } from "./accueil.mjs";
 import { widgetTests } from "./widget.mjs";
 import { creatorGainsTests } from "./creator-gains.mjs";
 import { createursTests } from "./createurs.mjs";
+import { createursFormTests } from "./createurs-form.mjs";
 import { payTests } from "./pay.mjs";
 import { recapTests } from "./recap.mjs";
 import { defiTests } from "./defi.mjs";
@@ -596,6 +597,7 @@ export async function unit() {
   await widgetTests({ ok, ko, eq });
   await creatorGainsTests({ ok, ko, eq });
   await createursTests({ ok, ko, eq });
+  await createursFormTests({ ok, ko, eq });
   await payTests({ ok, ko, eq });
   await recapTests({ ok, ko, eq });
   await defiTests({ ok, ko, eq });

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LEGAL, LEGAL_PAGES } from "../lib/legal";
+import { LEGAL, LEGAL_PAGES, UPDATED_BY_PAGE } from "../lib/legal";
 import { mk } from "../lib/i18n";
 
 const LEGAL_EN = { "/mentions-legales": "Legal notice", "/cgu": "Terms of use", "/cgv": "Terms of sale", "/confidentialite": "Privacy", "/cookies": "Cookies" };
@@ -7,11 +7,12 @@ const LEGAL_ES = { "/mentions-legales": "Aviso legal", "/cgu": "Condiciones de u
 
 // Mise en page commune des pages légales : titre, date, navigation entre les documents.
 export default function LegalDoc({ title, path, intro, children, L = mk("fr") }) {
+  const when = UPDATED_BY_PAGE[path] || { fr: LEGAL.updated, en: LEGAL.updatedEn || LEGAL.updated, es: LEGAL.updatedEs || LEGAL.updated };
   return (
     <main className="app-page prose-page legal">
       <div className="app-head">
         <h1>{title}</h1>
-        <p>{L.t(`Dernière mise à jour : ${LEGAL.updated}`, `Last updated: ${LEGAL.updatedEn || LEGAL.updated}`, `Última actualización: ${LEGAL.updatedEs || LEGAL.updated}`, `Última actualización: ${LEGAL.updatedEs || LEGAL.updated}`)}</p>
+        <p>{L.t(`Dernière mise à jour : ${when.fr}`, `Last updated: ${when.en}`, `Última actualización: ${when.es}`, `Última actualización: ${when.es}`)}</p>
       </div>
       <nav className="legal-nav" aria-label={L.t("Documents légaux", "Legal documents", "Documentos legales", "Documentos legais")}>
         {LEGAL_PAGES.map(([href, label]) => (
