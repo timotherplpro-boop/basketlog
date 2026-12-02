@@ -65,6 +65,19 @@ function PayMark({ p }) {
   );
 }
 
+// Valeur de la ligne « Paiement » de l'écran de recherche : le logo officiel dans une pastille blanche s'il existe (assez large pour
+// respecter la taille minimale de Revolut, 80 px), sinon le nom en texte. Le nom reste lu par les lecteurs d'écran.
+function PayValue({ p, text }) {
+  const lg = useLogo(p.logo);
+  if (!lg.src) return text;
+  return (
+    <>
+      <span className={s.plogo}><img ref={lg.ref} className={s.plimg} src={lg.src} alt="" decoding="async" onError={lg.onError} /></span>
+      <span className={s.sr}>{text}</span>
+    </>
+  );
+}
+
 const Names = ({ t }) => (
   <span className={s.tname}>
     {t.city ? <span className={s.tcity}>{t.city}</span> : null}
@@ -441,11 +454,11 @@ export default function CreatorOnboarding({ nba, euro, payments, plan, geo = "" 
                   const vis = r.id === "team" ? <Badge t={team} />
                     : r.id === "goal" ? <span className={s.mono}><span>€</span></span>
                     : r.id === "style" ? <Jersey num={style.num} />
-                    : r.id === "pay" ? <PayMark p={pay} />
+                    : r.id === "pay" ? <span className={s.gico}><Ico size={20} w={2}><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18" /><path d="M7 15.5h3" /></Ico></span>
                     : r.id === "odds" ? <span className={s.gico}><Ico size={20} w={2}><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.3" /><circle cx="17" cy="17" r="2.3" /></Ico></span>
                     : <span className={s.play}><Play /></span>;
                   return (
-                    <LoadRow key={r.id} state={state} label={r.label} doing={r.doing} value={loadVals[i]} word={c.load.states[state]} rowRef={(el) => { rowRefs.current[i] = el; }}>{vis}</LoadRow>
+                    <LoadRow key={r.id} state={state} label={r.label} doing={r.doing} value={r.id === "pay" ? <PayValue p={pay} text={loadVals[i]} /> : loadVals[i]} word={c.load.states[state]} rowRef={(el) => { rowRefs.current[i] = el; }}>{vis}</LoadRow>
                   );
                 })}
               </ul>

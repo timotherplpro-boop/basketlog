@@ -1,6 +1,6 @@
 // Parcours « Devenir créateur » (page /createurs) : calculs de gains, équipes, générateur de matchs d'exemple, textes, e-mail « Rejoindre ».
 // Aucun serveur ni réseau : tout vient de lib/createurs-onboarding.js et lib/createurs-copy.js. Appelé par tests/unit.mjs.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PRICES } from "../lib/pricing.js";
 import { TEAMS } from "../lib/teams.js";
@@ -80,11 +80,27 @@ export async function createursTests({ ok, ko, eq }) {
   eq("Recherche : rien de correspondant", filterTeams(all, "NBA", "zzzz"), []);
   eq("normalize : accents et casse", [normalize("Beşiktaş"), normalize("Žalgiris"), normalize("  MIXTE ")], ["besiktas", "zalgiris", "  mixte "]);
 
-  // ----- Moyens de paiement : textes seulement, aucun logo recopié -----
+  // ----- Moyens de paiement : logos officiels fournis par les marques, jamais redessinés -----
   eq("Paiements : ordre demandé (PayPal, BoursoBank, Pixpay, Revolut)", PAYMENTS.map((p) => p.id), ["paypal", "boursorama", "pixpay", "revolut"]);
   eq("Paiements : noms de marque en texte", PAYMENTS.map((p) => p.name), ["PayPal", "BoursoBank", "Pixpay", "Revolut"]);
   const withLogo = PAYMENTS.filter((p) => p.logo);
   eq("Paiements : un logo renseigné est un fichier de public/pay/ qui existe", withLogo.every((p) => /^\/pay\/[a-z0-9-]+\.(svg|png|webp)$/.test(p.logo) && existsSync(fileURLToPath(new URL(`../public${p.logo}`, import.meta.url)))), true);
+  eq("Paiements : PayPal et Revolut ont leur logo officiel", PAYMENTS.filter((p) => p.logo).map((p) => p.id), ["paypal", "revolut"]);
+  eq("Paiements : sans fichier officiel (BoursoBank, Pixpay), tuile neutre et jamais un faux logo", PAYMENTS.filter((p) => !p.logo).map((p) => [p.id, p.letter.length]), [["boursorama", 1], ["pixpay", 1]]);
+  // Un SVG de marque est du code : on refuse tout ce qui peut exécuter ou charger quelque chose.
+  const svgLogos = withLogo.filter((p) => p.logo.endsWith(".svg"));
+  eq("Paiements : au moins un logo SVG à contrôler (Revolut)", svgLogos.map((p) => p.id), ["revolut"]);
+  for (const p of svgLogos) {
+    const code = readFileSync(fileURLToPath(new URL(`../public${p.logo}`, import.meta.url)), "utf8");
+    eq(`Logo ${p.name} : SVG sans script, gestionnaire d'événement, lien, image ni foreignObject`, /<script|\son[a-z]+\s*=|href\s*=|<image|<foreignObject|javascript:/i.test(code), false);
+    eq(`Logo ${p.name} : vrai SVG avec viewBox (taille respectée par le CSS)`, /<svg[^>]+viewBox=/.test(code), true);
+  }
+  // Un PNG de marque : signature PNG, et un poids raisonnable (page légère sur mobile).
+  for (const p of withLogo.filter((q) => q.logo.endsWith(".png"))) {
+    const bytes = readFileSync(fileURLToPath(new URL(`../public${p.logo}`, import.meta.url)));
+    eq(`Logo ${p.name} : signature PNG valide`, bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    eq(`Logo ${p.name} : moins de 20 Ko`, bytes.length < 20 * 1024, true);
+  }
 
   // ----- Matchs d'exemple -----
   const team = nba.find((t) => t.abbr === "BOS");
