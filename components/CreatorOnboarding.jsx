@@ -1,6 +1,6 @@
 "use client";
 // Parcours « Devenir créateur » (page /createurs), porté de la maquette Claude Design du 02/12/2026 (d'après la vidéo de TrendSaaS.ai) :
-// Q1 équipe, Q2 objectif en euros, Q3 style de jeu, Q4 moyen de paiement, potentiel de gains, chrono d'attente, matchs d'exemple.
+// Q1 équipe, Q2 objectif en euros, Q3 style de jeu, Q4 moyen de paiement, potentiel de gains, recherche avec chrono d'attente (les quatre réponses se valident une à une), matchs d'exemple.
 // Plein écran par-dessus le site (comme les fenêtres d'accueil : piège à focus, défilement de la page bloqué), thème clair par défaut ;
 // ?theme=sombre et ?attente=<secondes> (2 à 60) servent à tester. Rien n'est enregistré ni envoyé : le choix part dans un e-mail
 // déjà rempli (mailto) que la personne envoie elle-même. Textes dans lib/createurs-copy.js, calculs dans lib/createurs-onboarding.js.
@@ -10,8 +10,8 @@ import { useL } from "./LangProvider";
 import { useFocusTrap } from "./useFocusTrap";
 import { copyFor } from "../lib/createurs-copy.js";
 import {
-  CONTACT, GOAL_CHIPS, GOAL_MAX, GOAL_MIN, GOAL_STEP, WAIT_DEFAULT, buildMatches, clampGoal, clampWait, clockParts, filterTeams,
-  fmtNum, loadState, mailtoHref, perDay, revenueFor, sampleHook, subscribersFor, tierOf,
+  CONTACT, GOAL_CHIPS, GOAL_MAX, GOAL_MIN, GOAL_STEP, LOAD_HOLD_MS, WAIT_DEFAULT, buildMatches, clampGoal, clampWait, clockParts, filterTeams,
+  fmtNum, loadState, loadValues, mailtoHref, perDay, phaseOf, revenueFor, sampleHook, subscribersFor, tierOf,
 } from "../lib/createurs-onboarding.js";
 import s from "./CreatorOnboarding.module.css";
 
@@ -68,6 +68,29 @@ const Names = ({ t }) => (
   </span>
 );
 
+// Maillot numéroté d'un poste (écran du style, écran de recherche).
+const Jersey = ({ num }) => (
+  <span className={s.jer} aria-hidden="true">
+    <svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 3H17C17 8 19 12 22 12S27 8 27 3H32C32 12 36 13 36 19L37 41H7L8 19C8 13 12 12 12 3Z" /></svg>
+    <span className={s.jn}>{num}</span>
+  </span>
+);
+
+// Ligne de l'écran de recherche : une réponse de la personne (ou une étape fixe) avec son visuel ; elle se valide pendant l'attente.
+function LoadRow({ state, label, doing, value, word, rowRef, children }) {
+  return (
+    <li ref={rowRef} className={s.lrow} data-state={state}>
+      <span className={s.lvis} aria-hidden="true">{children}</span>
+      <span className={s.lbody}>
+        <span className={cx(s.lcap, state === "active" && s.lcapOn)}>{state === "active" ? doing : label}</span>
+        <span className={s.lval}>{value}</span>
+      </span>
+      <span className={cx(s.dot, state === "done" && s.dotDone, state === "active" && s.dotActive)} aria-hidden="true"><Check /></span>
+      <span className={s.sr}>{word}</span>
+    </li>
+  );
+}
+
 export default function CreatorOnboarding({ nba, euro, payments, plan }) {
   const L = useL();
   const c = copyFor(L.lang);
@@ -78,6 +101,7 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
   const main = useRef(null);
   const h1 = useRef(null);
   const first = useRef(true);
+  const rowRefs = useRef([]);
   useFocusTrap(frame, true, null);
   const patch = useCallback((p) => setSt((x) => ({ ...x, ...p })), []);
 
@@ -97,17 +121,18 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
     return () => { document.body.style.overflow = prev; };
   }, []);
 
-  // Chrono : 8 secondes (réglable), puis les matchs.
+  // Attente (8 secondes, réglable), puis « Terminé » un instant, puis les matchs.
   useEffect(() => {
     if (st.step !== 6) return;
     const secs = wait;
     const t0 = Date.now();
     const id = setInterval(() => {
-      const x = Math.min(1, (Date.now() - t0) / (secs * 1000));
-      if (x >= 1) {
+      const ms = Date.now() - t0;
+      if (ms >= secs * 1000 + LOAD_HOLD_MS) {
         clearInterval(id);
         setSt((p) => ({ ...p, step: 7, progress: 100, left: 0, enter: true }));
       } else {
+        const x = Math.min(1, ms / (secs * 1000));
         setSt((p) => ({ ...p, progress: x * 100, left: Math.max(0, secs * (1 - x)) }));
       }
     }, 120);
@@ -161,6 +186,18 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
   const moneyAuto = (n) => c.eur(fmtNum(n, c.locale, n % 1 ? 2 : 0));
   const mail = mailtoHref(c.mail.subject, c.mail.lines({ team: team?.name || "", goal, style: style?.title || "", pay: pay?.name || "" }));
   const ring = 2 * Math.PI * 29;
+  // Écran de recherche : ligne en cours, phase du texte de progression, valeurs affichées (les quatre réponses de la personne).
+  const phase = phaseOf(pct);
+  const activeIdx = step === 6 ? c.load.rows.findIndex((_, i) => loadState(pct, i) === "active") : -1;
+  const activeRow = activeIdx >= 0 ? c.load.rows[activeIdx] : null;
+  const loadVals = step === 6 && team && style && pay ? loadValues(c, { team, goal, style, pay }) : [];
+  useEffect(() => {
+    // Sur un écran peu haut, la ligne en cours reste visible (défilement doux, sauf si la personne demande moins d'animations).
+    if (activeIdx < 0) return;
+    let calm = false;
+    try { calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch {}
+    rowRefs.current[activeIdx]?.scrollIntoView?.({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+  }, [activeIdx]);
 
   return (
     <div className={s.stage} lang={c.lang} data-theme={theme} data-anim={st.enter ? "on" : "off"}>
@@ -280,10 +317,7 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
               <div className={s.col10}>
                 {c.styles.map((a) => (
                   <button type="button" key={a.id} className={s.opt} aria-pressed={st.poste === a.id} onClick={() => patch({ poste: a.id })}>
-                    <span className={s.jer} aria-hidden="true">
-                      <svg width="44" height="44" viewBox="0 0 44 44"><path d="M12 3H17C17 8 19 12 22 12S27 8 27 3H32C32 12 36 13 36 19L37 41H7L8 19C8 13 12 12 12 3Z" /></svg>
-                      <span className={s.jn}>{a.num}</span>
-                    </span>
+                    <Jersey num={a.num} />
                     <span className={s.styleBody}>
                       <span className={s.styleTitle}>{a.title}</span>
                       <span className={s.styleDesc}>{a.desc}</span>
@@ -371,15 +405,15 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
             </section>
           )}
 
-          {step === 6 && team && style && (
-            <section className={s.step}>
+          {step === 6 && team && style && pay && (
+            <section className={cx(s.step, s.stepLoad)} aria-busy={pct < 100}>
               <div className={s.intro}>
                 <span className={s.eyebrow}>{c.load.eyebrow}</span>
-                <h1 className={s.h1} ref={h1} tabIndex={-1}>{c.load.title}</h1>
-                <p className={s.sub}>{c.load.sub(team, style)}</p>
+                <h1 className={s.h1} ref={h1} tabIndex={-1}>{st.gen > 1 ? c.load.titleAgain : c.load.title}</h1>
+                <p className={s.sub}>{c.load.sub}</p>
               </div>
               <div className={s.clock}>
-                <span className={s.sr}>{c.load.working}</span>
+                <span className={s.sr} role="status">{activeRow ? `${activeRow.label} : ${activeRow.doing}` : c.load.phases[3]}</span>
                 <div className={s.clockTop} aria-hidden="true">
                   <span className={s.live}><span className={s.ldot} />{c.load.live}</span>
                   <span className={s.live}>{c.load.shotClock}</span>
@@ -388,28 +422,22 @@ export default function CreatorOnboarding({ nba, euro, payments, plan }) {
                 <div className={s.cbar} role="progressbar" aria-label={c.load.bar} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                   <div className={s.cbarFill} style={{ width: `${pct}%` }} />
                 </div>
-                <div className={s.clockMeta} aria-hidden="true"><span>{pct}{NB}%</span><span>{c.load.almost}</span></div>
+                <div className={s.clockMeta} aria-hidden="true"><span>{pct}{NB}%</span><span>{c.load.phases[phase]}</span></div>
               </div>
-              <div className={cx(s.card, s.lrows)}>
-                {c.load.steps.map((label, i) => {
+              <ul className={cx(s.card, s.lrows)}>
+                {c.load.rows.map((r, i) => {
                   const state = loadState(pct, i);
+                  const vis = r.id === "team" ? <Badge t={team} />
+                    : r.id === "goal" ? <span className={s.mono}><span>€</span></span>
+                    : r.id === "style" ? <Jersey num={style.num} />
+                    : r.id === "pay" ? <PayMark p={pay} />
+                    : r.id === "odds" ? <span className={s.gico}><Ico size={20} w={2}><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.3" /><circle cx="17" cy="17" r="2.3" /></Ico></span>
+                    : <span className={s.play}><Play /></span>;
                   return (
-                    <div key={i} className={cx(s.lrow, i === 0 && s.lrowFirst)}>
-                      <span className={cx(s.dot, state === "done" && s.dotDone, state === "active" && s.dotActive)}><Check /></span>
-                      <span className={cx(s.lt, state !== "todo" && s.ltOn)}>{label(i === 0 ? team : style)}</span>
-                    </div>
+                    <LoadRow key={r.id} state={state} label={r.label} doing={r.doing} value={loadVals[i]} word={c.load.states[state]} rowRef={(el) => { rowRefs.current[i] = el; }}>{vis}</LoadRow>
                   );
                 })}
-              </div>
-              <div className={cx(s.card, s.skCard)} aria-hidden="true">
-                <div className={s.skRow}><span className={s.sk} style={{ width: 96, height: 12 }} /><span className={s.sk} style={{ width: 64, height: 12 }} /></div>
-                <div className={s.skRow}>
-                  <span className={s.sk} style={{ width: 38, height: 38, borderRadius: 12 }} />
-                  <span className={s.sk} style={{ flex: "1 1 auto", height: 14 }} />
-                  <span className={s.sk} style={{ width: 38, height: 38, borderRadius: 12 }} />
-                </div>
-                <span className={s.sk} style={{ height: 10, borderRadius: 10 }} />
-              </div>
+              </ul>
             </section>
           )}
 

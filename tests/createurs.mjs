@@ -6,9 +6,9 @@ import { PRICES } from "../lib/pricing.js";
 import { TEAMS } from "../lib/teams.js";
 import { COPY, copyFor } from "../lib/createurs-copy.js";
 import {
-  CONTACT, EURO_FALLBACK, GOAL_CHIPS, GOAL_DEFAULT, GOAL_MAX, GOAL_MIN, GOAL_STEP, PAYMENTS, WAIT_DEFAULT, WAIT_MAX, WAIT_MIN,
-  buildMatches, clampGoal, clampWait, clockParts, clubsFromGames, commissionPlan, euroTiles, filterTeams, fmtNum, hash, loadState,
-  mailtoHref, nbaTiles, normalize, perDay, revenueFor, rng, sampleHook, subscribersFor, tierOf,
+  CONTACT, EURO_FALLBACK, GOAL_CHIPS, GOAL_DEFAULT, GOAL_MAX, GOAL_MIN, GOAL_STEP, LOAD_HOLD_MS, LOAD_THRESHOLDS, PAYMENTS, WAIT_DEFAULT, WAIT_MAX, WAIT_MIN,
+  buildMatches, clampGoal, clampWait, clockParts, clubsFromGames, commissionPlan, euroTiles, filterTeams, fmtNum, hash, loadState, loadValues,
+  mailtoHref, nbaTiles, normalize, perDay, phaseOf, revenueFor, rng, sampleHook, subscribersFor, tierOf,
 } from "../lib/createurs-onboarding.js";
 
 const fr = COPY.fr;
@@ -46,10 +46,13 @@ export async function createursTests({ ok, ko, eq }) {
   eq("Chrono : 7,4 s → 07.4", clockParts(7.4), { main: "07", dec: "4" });
   eq("Chrono : 12 s → 12.0, négatif → 00.0", [clockParts(12), clockParts(-3)], [{ main: "12", dec: "0" }, { main: "00", dec: "0" }]);
   eq(
-    "Écran d'attente : 4 lignes, chacune démarre plus tard que la précédente (a = en cours, d = faite, t = à venir)",
-    [0, 24, 25, 54, 55, 79, 80, 99, 100].map((pct) => [0, 1, 2, 3].map((i) => loadState(pct, i)[0]).join("")),
-    ["attt", "attt", "datt", "datt", "ddat", "ddat", "ddda", "ddda", "dddd"]
+    "Écran de recherche : 6 lignes, chacune démarre plus tard que la précédente (a = en cours, d = faite, t = à venir)",
+    [0, 13, 14, 27, 28, 41, 42, 57, 58, 79, 80, 99, 100].map((pct) => [0, 1, 2, 3, 4, 5].map((i) => loadState(pct, i)[0]).join("")),
+    ["attttt", "attttt", "datttt", "datttt", "ddattt", "ddattt", "dddatt", "dddatt", "ddddat", "ddddat", "ddddda", "ddddda", "dddddd"]
   );
+  eq("Écran de recherche : seuils croissants, de 0 % jusqu'à moins de 100 %", [LOAD_THRESHOLDS[0], LOAD_THRESHOLDS.every((t, i, a) => t < 100 && (i === 0 || t > a[i - 1]))], [0, true]);
+  eq("Écran de recherche : phases du texte de progression", [0, 57, 58, 79, 80, 99, 100].map(phaseOf), [0, 0, 1, 1, 2, 2, 3]);
+  eq("Écran de recherche : « Terminé » reste affiché un instant avant les matchs", LOAD_HOLD_MS >= 300 && LOAD_HOLD_MS <= 1500, true);
 
   // ----- Équipes -----
   const nba = nbaTiles(TEAMS);
@@ -115,11 +118,17 @@ export async function createursTests({ ok, ko, eq }) {
   eq("Q3 : postes numérotés 1 à 6, identifiants uniques", [fr.styles.map((s) => s.num).join(""), new Set(fr.styles.map((s) => s.id)).size], ["123456", 6]);
   eq("Final : les chiffres viennent du plan, pas des textes", [fr.q2.sub(plan).includes("40"), fr.final.sub(plan).includes("40"), fr.final.recurring("4,00 €").includes("4,00")], [true, true, true]);
   eq("Final : remise de l'audience sans pourcentage en dur", /\d\s*%/.test(fr.final.audience), false);
+  eq("Recherche : une ligne par seuil, les quatre réponses dans l'ordre des questions puis deux étapes fixes", [fr.load.rows.length === LOAD_THRESHOLDS.length, fr.load.rows.map((r) => r.id).join()], [true, "team,goal,style,pay,odds,hooks"]);
+  eq("Recherche : quatre phases de progression, trois états", [fr.load.phases.length, Object.keys(fr.load.states).join()], [4, "todo,active,done"]);
+  const loadVals = loadValues(fr, { team, goal: 1000, style, pay: PAYMENTS[0] }).map((v) => v.replace(/\s/g, " "));
+  eq("Recherche : les quatre réponses de la personne s'affichent, dans l'ordre", loadVals.slice(0, 4), ["Boston Celtics", "1 000 € / mois", "Meneur", "PayPal"]);
+  eq("Recherche : chaque ligne a un libellé, une action et une valeur", fr.load.rows.every((r, i) => r.label && r.doing && loadVals[i]), true);
+  eq("Recherche : le paiement choisi s'affiche, quel qu'il soit", PAYMENTS.map((p) => loadValues(fr, { team, goal: 250, style, pay: p })[3]), PAYMENTS.map((p) => p.name));
   // Textes fixes + textes fabriqués par les fonctions (avec des valeurs d'exemple).
   const dynamic = [
     fr.q1.next(team), fr.q2.sub(plan), fr.q3.sampleCap(style.title), fr.q3.next(style), fr.q4.next(PAYMENTS[0]), fr.final.sub(plan), fr.final.perDay("33"),
-    fr.final.donut(plan), fr.final.recurring("4,00 €"), fr.final.lifetime("40 €"), fr.final.style(style.title), fr.load.sub(team, style),
-    fr.load.steps[0](team), fr.load.steps[1](), fr.load.steps[2](style), fr.load.steps[3](), fr.res.sub(team, style, 1), fr.res.hook(style.title),
+    fr.final.donut(plan), fr.final.recurring("4,00 €"), fr.final.lifetime("40 €"), fr.final.style(style.title), fr.load.sub, fr.load.goalValue("1 000 €"), ...loadValues(fr, { team, goal: 1000, style, pay: PAYMENTS[0] }),
+    fr.res.sub(team, style, 1), fr.res.hook(style.title),
     fr.res.mailNote(CONTACT), ...fr.mail.lines({ team: team.name, goal: 1000, style: style.title, pay: "PayPal" }),
   ].join(" ");
   const allText = `${JSON.stringify(fr)} ${dynamic}`.toLowerCase();
