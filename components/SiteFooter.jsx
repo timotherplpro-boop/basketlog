@@ -74,16 +74,10 @@ export default function SiteFooter({ L, compact = false }) {
           {!L.pt && concoursOuvert() && <Link href={L.href(CONCOURS.path)}>{L.t("Jeu de Noël : PS5 à gagner", "Christmas giveaway: win a PS5", "Sorteo de Navidad: gana una PS5", "")}</Link>}
           <Link href={L.href("/avis")}>{L.t("Avis", "Reviews", "Opiniones", "Avaliações")}</Link>
           <Link href={L.href("/widget")}>{L.t("Widget pour votre site", "Widget for your site", "Widget para tu web", "Widget para o seu site")}</Link>
-          {/* Comptes officiels (mêmes adresses que sameAs dans app/layout.jsx) : liens visibles pour que Google
-              relie ces pages au nom « Basketlog » et les découvre depuis le site. */}
-          <a href="https://x.com/Basketlog" target="_blank" rel="me noopener">{L.t("Basketlog sur X", "Basketlog on X", "Basketlog en X", "Basketlog no X")}</a>
-          <a href="https://www.youtube.com/@basketlog" target="_blank" rel="me noopener">{L.t("Basketlog sur YouTube", "Basketlog on YouTube", "Basketlog en YouTube", "Basketlog no YouTube")}</a>
-          <a href="https://www.tiktok.com/@basketlog" target="_blank" rel="me noopener">{L.t("Basketlog sur TikTok", "Basketlog on TikTok", "Basketlog en TikTok", "Basketlog no TikTok")}</a>
-          <a href="https://bsky.app/profile/basketlog.bsky.social" target="_blank" rel="me noopener">{L.t("Basketlog sur Bluesky", "Basketlog on Bluesky", "Basketlog en Bluesky", "Basketlog no Bluesky")}</a>
+          {/* Seul compte officiel : Instagram (X, Bluesky, YouTube, TikTok, LinkedIn, Telegram et Facebook ont été arrêtés
+              le 10/12/2026). Même adresse que sameAs dans app/layout.jsx : lien visible pour que Google relie
+              cette page au nom « Basketlog ». */}
           <a href="https://www.instagram.com/basketlog_app/" target="_blank" rel="me noopener">{L.t("Basketlog sur Instagram", "Basketlog on Instagram", "Basketlog en Instagram", "Basketlog no Instagram")}</a>
-          <a href="https://www.facebook.com/profile.php?id=61596281440513" target="_blank" rel="me noopener">{L.t("Basketlog sur Facebook", "Basketlog on Facebook", "Basketlog en Facebook", "Basketlog no Facebook")}</a>
-          <a href="https://www.linkedin.com/company/basketlog" target="_blank" rel="me noopener">{L.t("Basketlog sur LinkedIn", "Basketlog on LinkedIn", "Basketlog en LinkedIn", "Basketlog no LinkedIn")}</a>
-          <a href="https://t.me/basketlog" target="_blank" rel="me noopener">{L.t("Basketlog sur Telegram", "Basketlog on Telegram", "Basketlog en Telegram", "Basketlog no Telegram")}</a>
         </nav>
         {legal}
         <div>{notBetting}</div>

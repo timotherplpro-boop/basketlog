@@ -88,10 +88,7 @@ export default async function AboutPage() {
           {L.t(". Une erreur dans un chiffre ? Écrivez-nous, elle sera corrigée.", ". Spotted a wrong number? Write to us and it will be fixed.", ". ¿Has visto un dato erróneo? Escríbenos y lo corregiremos.", ". Viu um número errado? Escreva para nós e ele será corrigido.")}
         </p>
         <p className="narr">
-          <a href="https://www.linkedin.com/company/basketlog" rel="noopener" target="_blank">LinkedIn</a>{" · "}
-          <a href="https://bsky.app/profile/basketlog.bsky.social" rel="noopener" target="_blank">Bluesky</a>{" · "}
-          <a href="https://x.com/Basketlog" rel="noopener" target="_blank">X</a>{" · "}
-          <a href="https://www.youtube.com/@basketlog" rel="noopener" target="_blank">YouTube</a>{" · "}
+          <a href="https://www.instagram.com/basketlog_app/" rel="noopener" target="_blank">Instagram</a>{" · "}
           <A href="/mentions-legales">{L.t("Mentions légales", "Legal notice", "Aviso legal", "Aviso legal")}</A>
         </p>
       </div>

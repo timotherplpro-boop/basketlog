@@ -87,22 +87,24 @@ async function protectedRoutes() {
     const s2 = await get("/api/cron/social", { cookie: session("lifetime") });
     s2.status === 401 ? ok("publication automatique refusée aux abonnés") : ko("publication automatique refusée aux abonnés", `HTTP ${s2.status}`);
   }
-  // Profil Bluesky : jamais par la tâche planifiée ni un abonné, aperçu seulement pour un admin (aucune écriture ici).
+  // Profil Bluesky : jamais sans accès ni pour un abonné. Depuis l'arrêt des publications (10/12/2026, Basketlog ne garde que
+  // Instagram), même la tâche planifiée et un admin reçoivent 410 : la route ne lit ni n'écrit plus rien (ni publication ni profil).
   const prof = await get("/api/cron/social?profile=1&dry=1");
   prof.status === 401 ? ok("profil Bluesky refusé sans accès") : ko("profil Bluesky refusé sans accès", `HTTP ${prof.status}`);
   if (!process.env.CRON_SECRET) {
-    const profCron = await get("/api/cron/social?profile=1&dry=1", { ua: "vercel-cron/1.0" });
-    profCron.status === 401 ? ok("profil Bluesky refusé à la tâche planifiée") : ko("profil Bluesky refusé à la tâche planifiée", `HTTP ${profCron.status}`);
+    // En ligne, le CRON_SECRET du site refuse ce faux appel de tâche planifiée (401) : seul le local répond 410.
+    const stopCron = await get("/api/cron/social", { ua: "vercel-cron/1.0" });
+    (LIVE ? [401, 410] : [410]).includes(stopCron.status) ? ok("publications Bluesky et Telegram arrêtées : la tâche planifiée n'obtient rien") : ko("publications Bluesky et Telegram arrêtées : la tâche planifiée n'obtient rien", `HTTP ${stopCron.status}`);
   }
   if (SECRET) {
     const profSub = await get("/api/cron/social?profile=1&dry=1", { cookie: session("lifetime") });
     profSub.status === 401 ? ok("profil Bluesky refusé aux abonnés") : ko("profil Bluesky refusé aux abonnés", `HTTP ${profSub.status}`);
-    const profAdmin = await get("/api/cron/social?profile=1&dry=1", { cookie: session("lifetime", { role: "admin" }) });
-    let pa = null;
-    try { pa = JSON.parse(profAdmin.text); } catch {}
-    profAdmin.status === 200 && pa?.dry === true && pa.profile?.displayName === "Basketlog" && !/PASSWORD|jwt/i.test(profAdmin.text)
-      ? ok("profil Bluesky : aperçu pour un admin, rien d'écrit, aucun code d'accès")
-      : ko("profil Bluesky : aperçu pour un admin, rien d'écrit, aucun code d'accès", `HTTP ${profAdmin.status} ${profAdmin.text.slice(0, 120)}`);
+    const stopAdmin = await get("/api/cron/social?profile=1&dry=1", { cookie: session("lifetime", { role: "admin" }) });
+    let sa = null;
+    try { sa = JSON.parse(stopAdmin.text); } catch {}
+    stopAdmin.status === 410 && sa?.arret === true && !/PASSWORD|jwt/i.test(stopAdmin.text)
+      ? ok("publications arrêtées : un admin reçoit 410, rien n'est publié ni écrit, aucun code d'accès")
+      : ko("publications arrêtées : un admin reçoit 410, rien n'est publié ni écrit, aucun code d'accès", `HTTP ${stopAdmin.status} ${stopAdmin.text.slice(0, 120)}`);
   }
   const preview = await get("/api/social");
   let pv = null;
@@ -111,7 +113,7 @@ async function protectedRoutes() {
     ? ok("aperçu des publications : public, rien d'activé, aucun code d'accès")
     : ko("aperçu des publications : public, rien d'activé, aucun code d'accès", `HTTP ${preview.status} ${preview.text.slice(0, 120)}`);
   const did = await get("/.well-known/atproto-did");
-  did.status === 404 ? ok("identifiant Bluesky du domaine : absent tant qu'il n'est pas configuré") : ko("identifiant Bluesky du domaine : absent tant qu'il n'est pas configuré", `HTTP ${did.status}`);
+  did.status === 404 ? ok("identifiant Bluesky du domaine : supprimé avec le compte (404)") : ko("identifiant Bluesky du domaine : supprimé avec le compte (404)", `HTTP ${did.status}`);
   const api = await get("/api/admin", { method: "POST", body: { action: "avis_publier", id: "x" } });
   [401, 403, 404].includes(api.status) ? ok("API admin refusée sans session") : ko("API admin refusée sans session", `HTTP ${api.status}`);
   const sync = await get("/api/admin", { method: "POST", body: { action: "promo_sync", id: "00000000-0000-0000-0000-000000000000" } });

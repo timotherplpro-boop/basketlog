@@ -26,6 +26,12 @@ let lastRun = 0;
 let lastDay = "";
 let lastRecap = "";
 
+// ARRÊT du 10/12/2026 (demande de Tim : Basketlog ne garde que Instagram) : plus aucune publication sur Bluesky ni Telegram.
+// Les trois tâches planifiées /api/cron/social ont été retirées de vercel.json ; ce verrou rend aussi la route inerte si
+// quelqu'un l'appelle à la main (accès valide : réponse 410, rien n'est lu ni publié). Pour reprendre un jour : remettre
+// les trois entrées dans vercel.json et passer ce verrou à false.
+const SOCIAL_STOPPED = true;
+
 // "cron", "admin" ou null.
 async function access(req) {
   const secret = process.env.CRON_SECRET;
@@ -72,6 +78,7 @@ async function nationalsToday() {
 export async function GET(req) {
   const who = await access(req);
   if (!who) return json({ error: "interdit" }, 401);
+  if (SOCIAL_STOPPED) return json({ ok: false, arret: true, message: "Publications Bluesky et Telegram arrêtées le 10/12/2026 : Basketlog ne garde que Instagram." }, 410);
   const sp = new URL(req.url).searchParams;
   const cfg = socialConfig();
   if (sp.get("profile") === "1") {

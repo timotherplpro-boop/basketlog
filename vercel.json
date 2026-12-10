@@ -13,20 +13,8 @@
       "schedule": "7 22 * * *"
     },
     {
-      "path": "/api/cron/social",
-      "schedule": "20 15 * * *"
-    },
-    {
       "path": "/api/cron/push",
       "schedule": "25 15 * * *"
-    },
-    {
-      "path": "/api/cron/social?recap=1",
-      "schedule": "13 8 * * *"
-    },
-    {
-      "path": "/api/cron/social?power=1",
-      "schedule": "33 8 * * 1"
     },
     {
       "path": "/api/cron/newsletter",

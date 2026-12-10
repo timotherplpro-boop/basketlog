@@ -35,10 +35,6 @@ const nextConfig = {
       { source: "/api/widget", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }] },
     ];
   },
-  // Nom de domaine comme nom de compte Bluesky : identifiant du compte servi par app/api/atproto-did.
-  async rewrites() {
-    return [{ source: "/.well-known/atproto-did", destination: "/api/atproto-did" }];
-  },
   async redirects() {
     return [
       {

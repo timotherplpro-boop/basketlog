@@ -76,8 +76,8 @@ const SITE_LD = [
     foundingDate: "2026",
     email: "contact@basketlog-app.com",
     areaServed: ["FR", "ES", "US"],
-    // Comptes officiels de la marque (leur bio renvoie vers le site) : aide Google à relier « Basketlog » au site.
-    sameAs: ["https://x.com/Basketlog", "https://www.youtube.com/@basketlog", "https://www.tiktok.com/@basketlog", "https://www.tiktok.com/@basketlogapp", "https://t.me/basketlog", "https://bsky.app/profile/basketlog.bsky.social", "https://www.linkedin.com/company/basketlog", "https://www.instagram.com/basketlog_app/", "https://www.facebook.com/profile.php?id=61596281440513"],
+    // Seul compte officiel de la marque depuis le 10/12/2026 (les autres réseaux ont été arrêtés) : aide Google à relier « Basketlog » au site.
+    sameAs: ["https://www.instagram.com/basketlog_app/"],
   },
   {
     "@context": "https://schema.org",
